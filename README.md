@@ -122,3 +122,5 @@ Discuss usage/development of bleve and/or report issues here:
 ## License
 
 Apache License Version 2.0
+
+<!-- automation trigger verification test -->
