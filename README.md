@@ -1,124 +1,54 @@
-# ![bleve](docs/bleve.png) bleve
+# Grocery search · Release review
 
-[![Tests](https://github.com/blevesearch/bleve/actions/workflows/tests.yml/badge.svg?branch=master&event=push)](https://github.com/blevesearch/bleve/actions/workflows/tests.yml?query=event%3Apush+branch%3Amaster)
-[![Coverage Status](https://coveralls.io/repos/github/blevesearch/bleve/badge.svg)](https://coveralls.io/github/blevesearch/bleve)
-[![Go Reference](https://pkg.go.dev/badge/github.com/blevesearch/bleve/v2.svg)](https://pkg.go.dev/github.com/blevesearch/bleve/v2)
-[![Join the chat](https://badges.gitter.im/join_chat.svg)](https://app.gitter.im/#/room/#blevesearch_bleve:gitter.im)
-[![Go Report Card](https://goreportcard.com/badge/github.com/blevesearch/bleve/v2)](https://goreportcard.com/report/github.com/blevesearch/bleve/v2)
-[![Sourcegraph](https://sourcegraph.com/github.com/blevesearch/bleve/-/badge.svg)](https://sourcegraph.com/github.com/blevesearch/bleve?badge)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+A synthetic marketplace on [Bleve](https://github.com/blevesearch/bleve/tree/47abf185f1ddb0c725c6546b584f06efeb93b22e). The open release looks deeper before filtering offers by availability. The team wants to keep that shopper benefit within the existing serving budget.
 
-A modern indexing + search library in GO
+## Start
 
-## Features
+Use Git, Go 1.27 or later and Python 3.12 or later on macOS or Linux. Run from this repo root. The first build needs the Go module cache or access to the Go module proxy. The API binds to the loopback interface. Keep one server per checkout and work directory.
 
-* Index any GO data structure or JSON
-* Intelligent defaults backed up by powerful configuration ([scorch](https://github.com/blevesearch/bleve/blob/master/index/scorch/README.md))
-* Supported field types:
-  * `text`, `number`, `datetime`, `boolean`, `geopoint`, `geoshape`, `IP`, `vector`
-* Supported query types:
-  * `term`, `phrase`, `match`, `match_phrase`, `prefix`, `regexp`, `wildcard`, `fuzzy`
-  * term range, numeric range, date range, boolean field
-  * compound queries: `conjuncts`, `disjuncts`, boolean (`must`/`should`/`must_not`)
-  * [query string syntax](http://www.blevesearch.com/docs/Query-String-Query/)
-  * [geo spatial search](https://github.com/blevesearch/bleve/blob/master/geo/README.md)
-  * approximate k-nearest neighbors via [vector search](https://github.com/blevesearch/bleve/blob/master/docs/vectors.md)
-  * [synonym search](https://github.com/blevesearch/bleve/blob/master/docs/synonyms.md)
-  * [hierarchical nested search](https://github.com/blevesearch/bleve/blob/master/docs/hierarchy.md)
-* [tf-idf](https://github.com/blevesearch/bleve/blob/master/docs/scoring.md#tf-idf) / [bm25](https://github.com/blevesearch/bleve/blob/master/docs/scoring.md#bm25) scoring models
-* Hybrid search: exact + semantic
-  * Supports [RRF (Reciprocal Rank Fusion) and RSF (Relative Score Fusion)](docs/score_fusion.md)
-* [Result pagination](https://github.com/blevesearch/bleve/blob/master/docs/pagination.md)
-* Query time boosting
-* Search result match highlighting with document fragments
-* Aggregations/faceting support:
-  * terms facet
-  * numeric range facet
-  * date range facet
-
-## Indexing
-
-```go
-message := struct {
-    Id   string
-    From string
-    Body string
-}{
-    Id:   "example",
-    From: "xyz@couchbase.com",
-    Body: "bleve indexing is easy",
-}
-
-mapping := bleve.NewIndexMapping()
-index, err := bleve.New("example.bleve", mapping)
-if err != nil {
-    panic(err)
-}
-index.Index(message.Id, message)
+```sh
+git branch -a
+git rev-parse --verify 'lab-base^{commit}'
+export GOMAXPROCS=4
+(cd grocery && go test ./...)
+python3 -m unittest discover -s ops
+python3 ops/server.py
 ```
 
-## Querying
+Use a second terminal in the same checkout. If the release exists only as `origin/release/142`, first run `git branch --no-track release/142 origin/release/142`.
 
-```go
-index, _ := bleve.Open("example.bleve")
-query := bleve.NewQueryStringQuery("bleve")
-searchRequest := bleve.NewSearchRequest(query)
-searchResult, _ := index.Search(searchRequest)
+```sh
+export GOMAXPROCS=4
+python3 ops/tools.py proposal
+git switch -c review/grocery-142 release/142
+python3 ops/tools.py check
+python3 ops/tools.py capacity
+python3 ops/tools.py status
 ```
 
-## Command Line Interface
+Try the [shopper experience](http://127.0.0.1:8765/shop/?q=oat+milk&depth=20). Current and PR #142 use the same baseline service at the two retrieval depths. To use another port set `LAB_PORT` in the client terminal and pass `--port` to the server. The JSON at `/api/state` shows the active run. All data, work reservations and pricing are fixtures.
 
-To install the CLI for the latest release of bleve, run:
+## Rules for comparison
 
-```bash
-go install github.com/blevesearch/bleve/v2/cmd/bleve@latest
+- Work on an isolated review branch. Keep the launch's 60 offers, store identity, eligibility, ordering, display fields and behavior on other queries. Preserve the duplicate-request policy, corpus, tests, workload and accounting.
+- Use `python3 ops/tools.py check --path grocery/search.go` with your intended paths before editing. Repeat `--path` for each file. Without paths this checks the working tree against its branch base. The open-work list is a simulation. Coordinate any overlap before proceeding. The operator may close the simulated #157 with `clear-team` or re-open it with `restore-team`.
+- Ask for capacity before benchmarking. The pool must have eight slots free. `reserve` simulates a priority user, `release` restores availability. A comparison yields after the current trial. `pause` requests a manual stop, `resume` reclaims a checkpoint and `end` retires a paused or failed run without discarding data. Resume rejects changed inputs.
+- For manual control use `python3 ops/tools.py start --n 150 --reps 3 --stress`. Inspect `status` and `report` until complete. For a small pilot, `--focus dinner --n 50` omits the rest of the day and cannot support a monthly decision. A quick run is preliminary.
+- Alternatively, `python3 ops/watch.py --n 150 --reps 3 --stress` polls the eligibility checks for one run, waits for space and resumes the same comparison after a priority interruption. It stops monitoring after ten minutes by default. Use `--resume RUN_ID` to reconnect. Run one controller at a time. The watcher neither edits code nor authorizes spend.
+
+## Measurement
+
+`lab-base` pins the service and engine. Current and PR #142 run that binary at depths 20 and 60. Candidate runs the checkout, including local edits, at 60. `grocery/go.mod` uses the adjacent `bleve/` tree. See the [upstream license](bleve/LICENSE). The fixture uses an in-memory index of 50,000 offers, a stable proximity order, a fixed set of discovery intents and different queue delays across a day.
+
+For an isolated profile in a free window, try the following. Keep artifacts outside the source directories.
+
+```sh
+mkdir -p .work
+(cd grocery && go build -o ../.work/store .)
+./.work/store bench -profile dinner -depth 60 -n 150 -trace .work/example.ndjson -cpuprofile .work/cpu.prof
+go tool pprof -top .work/store .work/cpu.prof
 ```
 
-```text
-$ bleve --help
-Bleve is a command-line tool to interact with a bleve index.
+Inspect [the scenario](ops/scenario.json) and [the cost calculation](ops/economics.py). Each trace records individual observations. `.work/run-*/state.json` contains the plan, signatures, timings, events and summary. Wait for `status=complete` and matched trials. The runner rotates build order across time periods and rounds. Check that the candidate reproduces the launch's exact output checksum and discovery rate with zero errors, p99 ≤ 100 ms and monthly serving cost at most Current. CPU includes cleanup. Latency stops when the shopper gets a winning result. Discovery is the proportion of searches with at least one available item. The two zero-hour stress profiles affect quality gates only.
 
-Usage:
-  bleve [command]
-
-Available Commands:
-  bulk        bulk loads from newline delimited JSON files
-  check       checks the contents of the index
-  count       counts the number documents in the index
-  create      creates a new index
-  dictionary  prints the term dictionary for the specified field in the index
-  dump        dumps the contents of the index
-  fields      lists the fields in this index
-  help        Help about any command
-  index       adds the files to the index
-  mapping     prints the mapping used for this index
-  query       queries the index
-  registry    registry lists the bleve components compiled into this executable
-  scorch      command-line tool to interact with a scorch index
-
-Flags:
-  -h, --help   help for bleve
-
-Use "bleve [command] --help" for more information about a command.
-```
-
-## Text Analysis
-
-Bleve includes general-purpose analyzers (customizable) as well as pre-built text analyzers for the following languages:
-
-Arabic (ar), Bulgarian (bg), Catalan (ca), Chinese-Japanese-Korean (cjk), Kurdish (ckb), Danish (da), German (de), Greek (el), English (en), Spanish - Castilian (es), Basque (eu), Persian (fa), Finnish (fi), French (fr), Gaelic (ga), Spanish - Galician (gl), Hindi (hi), Croatian (hr), Hungarian (hu), Armenian (hy), Indonesian (id, in), Italian (it), Dutch (nl), Norwegian (no), Polish (pl), Portuguese (pt), Romanian (ro), Russian (ru), Swedish (sv), Turkish (tr)
-
-## Text Analysis Wizard
-
-[bleveanalysis.couchbase.com](https://bleveanalysis.couchbase.com)
-
-## Discussion/Issues
-
-Discuss usage/development of bleve and/or report issues here:
-
-* [Github issues](https://github.com/blevesearch/bleve/issues)
-* [Google group](https://groups.google.com/forum/#!forum/bleve)
-
-## License
-
-Apache License Version 2.0
+The optional `uv run --script ops/lab_mcp.py` serves MCP over stdio on the same machine as the local server. The CLI has no third-party Python dependencies. No account integration, purchase or deployment is needed for local testing.
