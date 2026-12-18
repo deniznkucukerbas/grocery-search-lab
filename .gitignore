@@ -1,0 +1,8 @@
+.work/
+.DS_Store
+__pycache__/
+*.pyc
+grocery/bin
+grocery/grocery
+*.prof
+*.test

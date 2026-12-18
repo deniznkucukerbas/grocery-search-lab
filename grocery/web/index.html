@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fafaf6">
+  <title>Market · Groceries</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="art.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-bag" viewBox="0 0 24 24"><path d="M5 7h14l2 14H3L5 7ZM8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="icon-store" viewBox="0 0 24 24"><path d="m2 10 2-6h16l2 6M4 13v7h16v-7M2 10a3.33 3.33 0 0 0 6.67 0 3.33 3.33 0 0 0 6.66 0A3.33 3.33 0 0 0 22 10M9.5 20v-4.5h5V20"/></symbol>
+  </svg>
+  <header class="wrap bar">
+    <a class="wordmark" href="?q=" id="home" aria-label="Market home">
+      <svg viewBox="0 0 40 44" width="38" height="42" aria-hidden="true"><path d="M20 15C1 16 3 2 3 2c9 0 15 4 17 13M21 15C20 6 27 0 38 1c0 7-6 14-17 14M3 17h34l3 20a5 5 0 0 1-5 6H5c-3 0-5-2-5-6Z" fill="#0b8847"/><path d="M11 25c0 12 18 12 18 0" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>
+      Market
+    </a>
+    <a class="lab" href="/">Search lab <svg class="icon"><use href="#icon-arrow"/></svg></a>
+    <button id="open-bag" class="solid"><svg class="icon"><use href="#icon-bag"/></svg>Bag <span id="count">0</span></button>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Fresh groceries nearby</h1>
+        <form role="search" id="search">
+          <svg class="icon"><use href="#icon-search"/></svg>
+          <input id="query" type="text" enterkeyhint="search" name="q" aria-label="Search groceries" placeholder="Search groceries" maxlength="100" autocomplete="off">
+          <button id="clear" type="button" aria-label="Clear search"><svg class="icon"><use href="#icon-close"/></svg></button>
+          <button class="solid" type="submit" aria-label="Search"><svg class="icon"><use href="#icon-arrow"/></svg></button>
+        </form>
+      </div>
+      <svg class="scene" viewBox="0 0 510 204" fill="none" aria-hidden="true">
+        <circle cx="324" cy="88" r="61" fill="#FFD066"/>
+        <path d="M53 65h101C143 57 135 56 129 56c-4-24-36-31-44-6-17-5-28 2-32 15M372 36h77Q435 25 421 28C416 9 392 11 390 26Q378 24 372 36" fill="#fffef3"/>
+        <path d="M88 180Q261 61 339 103T525 83v130Z" fill="#9bc264"/>
+        <path d="M67 211Q283 111 405 107T552 68v151" fill="#78b675"/>
+        <path d="M-6 205Q71 109 212 157T418 206" fill="#abd487"/>
+        <path d="M56 206q86-60 167-49t225 50M122 211q75-58 127-48" stroke="#f4edab" stroke-width="6"/>
+        <g fill="#11633c">
+          <path d="M93 173q-29-12-10-64 12-35 25 6t-3 56Z"/>
+          <path d="M61 178Q37 162 52 130q9-19 19 5t-1 39Z"/>
+          <path d="M419 152q-26-16-6-74 8-25 19 11t-3 65Z"/>
+          <path d="M452 154q-24-23-5-56 9-16 16 8t-4 43Z"/>
+          <path d="M494 161q-31-11-12-84 13-51 28 0t-5 81Z"/>
+        </g>
+        <path d="m100 127 -2 66m-4-50-7-8m13 20 9-8m-48 1 4 44m356-91 3 67m-2-42 8-13m22 5 4 48m36-72 6 86m-5-67-9-12" stroke="#183d30" stroke-width="3" stroke-linecap="round"/>
+        <path d="M20 218Q193 145 521 122L522 240" fill="#398956"/>
+        <path d="M40 217Q270 166 530 156" stroke="#f8d99a" stroke-width="25"/>
+        <g transform="translate(161 77) rotate(-6 119 69)">
+          <path d="M5 82V8q0-8 9-8h133q11 0 11 11v72Z" fill="#fffce8"/>
+          <path d="M156 14h35q10 0 16 8l22 32q5 6 5 12v20H156Z" fill="#008344"/>
+          <path d="M170 25h20q4 0 7 5l16 24h-43Z" fill="#143f35"/>
+          <path d="M176 30h10l15 19h-25Z" fill="#398256"/>
+          <path d="M0 76h157v13H0Zm224-16h10v10h-10Z" fill="#ffb34c"/>
+          <path d="M5 87h230" stroke="#183d30" stroke-width="6" stroke-linecap="round"/>
+          <path d="M170 63h12" stroke="#183d30" stroke-width="4" stroke-linecap="round"/>
+          <text x="80" y="50" text-anchor="middle" font-family="Arial,sans-serif" font-size="37" fill="#007744" font-weight="1000" letter-spacing="-2.6">Market</text>
+          <path d="M42 55q34 15 76-1" stroke="#f28437" stroke-width="4" stroke-linecap="round"/>
+          <g stroke="#173d31" stroke-width="11" fill="#f5f3d9"><circle cx="42" cy="86" r="15"/><circle cx="190" cy="86" r="15"/></g>
+        </g>
+        <path d="M296 213q109-59 232-42v48Z" fill="#0f683d"/>
+        <path d="M392 217q41-30 55-27t19 1q5-31 30-16 6-23 29-13v60Z" fill="#104831"/>
+        <path d="M417 190q-2-19-20-17 4 17 20 17M421 191q-3-20 12-28 5 20-12 28" fill="#f9c962"/>
+        <path d="M176 38l8 4 9-8m12 15 7 4 9-7" stroke="#125334" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </section>
+    <nav aria-label="Popular searches" id="popular"></nav>
+    <section id="results" aria-labelledby="title">
+      <div class="heading">
+        <div><h2 id="title">Groceries</h2><p id="status" role="status"></p></div>
+        <div class="switch" role="group" aria-label="Search version">
+          <button data-depth="20" aria-pressed="false">Current</button>
+          <button data-depth="60" aria-pressed="false">PR #142</button>
+        </div>
+      </div>
+      <div id="products"></div>
+    </section>
+  </main>
+  <dialog id="bag" aria-labelledby="bag-title">
+    <div class="drawer">
+      <header class="heading"><h2 id="bag-title">Your bag</h2><button id="close-bag" aria-label="Close bag"><svg class="icon"><use href="#icon-close"/></svg></button></header>
+      <div id="bag-items"></div>
+      <div class="subtotal"><span>Subtotal</span><span id="total"></span></div>
+      <button class="solid" id="back">Continue shopping</button>
+    </div>
+  </dialog>
+</body>
+</html>
