@@ -54,7 +54,6 @@ function productArt(item) {
     const size = title === 'Oat' ? 35 : 28
     return `<g transform="rotate(${[ -3,2,-1,2,-2,1 ][accentType]} 90 90)">
       <path d="M54 52 44 59V38l1-19h66l11 33Z" fill="${color}"/>
-      <path d="M44 59V38l1-13L54 52v105l-10-7Z" fill="${ink}" opacity=".34"/>
       <path d="M44 59V38l1-13L54 52v105l-10-7Z" fill="${color}"/>
       <path d="M44 59V38l1-13L54 52v105l-10-7Z" fill="#271b1738"/>
       ${rect(45,16,66,10,color,1)}${rect(46,17,64,1,'#ffffff9c')}
@@ -152,9 +151,9 @@ function productArt(item) {
       </g>`
     }
     if (shape === 'carrot') {
-      return ray(90,90,1,bunch(3,i=>`<g transform="rotate(${-25+i*24} 35 150)">
+      return bunch(3,i=>`<g transform="rotate(${-25+i*24} 35 150)">
         <path d="M35 150 76 51q35-11 23 17Z" fill="${['#d95e1a','#f79530','#ee731a'][i]}"/>
-        <path d="m86 51 8-29 7 16 22-11-23 32" fill="#298647"/></g>`))
+        <path d="m86 51 8-29 7 16 22-11-23 32" fill="#298647"/></g>`)
     }
     if (shape === 'banana') {
       return bunch(3,i=>`<g transform="rotate(${-25+i*18} 90 40)"><path d="M101 37q31 71-59 93-2 11 10 11 104 2 56-109" fill="${['#e99712','#fcc327','#ffdb40'][i]}" stroke="#d69717" stroke-width="3"/>${rect(99,28,11,12,'#6c6734')}</g>`)

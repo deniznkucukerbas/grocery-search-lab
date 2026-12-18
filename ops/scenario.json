@@ -1,0 +1,42 @@
+{
+  "name": "Grocery · weekday",
+  "vcpu_per_instance": 8,
+  "utilization": 0.65,
+  "minimum_instances": 24,
+  "usd_per_instance_hour": 0.8,
+  "days": 30,
+  "agent_cap_usd": 2000,
+  "agent_spend_usd": 0,
+  "review_hours": 0,
+  "review_usd_hour": 140,
+  "runner_usd_hour": 1.2,
+  "latency_limit_ms": 100,
+  "slots": 32,
+  "required_slots": 8,
+  "profiles": {
+    "morning": {
+      "hours": 7,
+      "rps": 2800
+    },
+    "lunch": {
+      "hours": 4,
+      "rps": 9600
+    },
+    "afternoon": {
+      "hours": 7,
+      "rps": 4200
+    },
+    "dinner": {
+      "hours": 6,
+      "rps": 14800
+    },
+    "slownode": {
+      "hours": 0,
+      "rps": 9600
+    },
+    "refresh": {
+      "hours": 0,
+      "rps": 9600
+    }
+  }
+}
