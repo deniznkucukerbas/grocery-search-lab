@@ -46,7 +46,10 @@ def build(work,signature,meta,reference,which):
         if which=="base" or reference:
             raw=call(["git","archive",meta["base"],"bleve","grocery"])
             with tarfile.open(fileobj=io.BytesIO(raw)) as tf: tf.extractall(source,filter="data")
-            if which=="candidate": call(["git","apply",str(reference)],source)
+            if which=="candidate":
+                if hashlib.sha256(reference.read_bytes()).hexdigest()!=meta["patch"]:
+                    raise ValueError("Patch changed during build. Start a fresh comparison.")
+                call(["git","apply",str(reference)],source)
         else:
             for sub in ["bleve","grocery"]:
                 shutil.copytree(ROOT/sub,source/sub,ignore=shutil.ignore_patterns(".git","*.prof","*.test","bin"))
@@ -62,7 +65,7 @@ class Runner:
         self.patch=Path(reference).resolve() if reference else None
         self.lock=threading.RLock()
         self.busy=False
-        self.hold=False
+        self.hold=(self.work/"reserved").exists()
         self.current=None
         self.engine="Private reference" if self.patch else "Working tree"
         runs=self.list()
@@ -70,6 +73,7 @@ class Runner:
             self.current=self.get(runs[0]["id"])
             if self.current["status"] in ("running","pausing","building"):
                 self.current["status"]="paused"
+                self.current["active"]=None
                 self.event("Restart detected. Retained completed trials.")
     def list(self):
         result=[]
@@ -93,6 +97,8 @@ class Runner:
         with self.lock:
             if self.busy: raise ValueError("Performance worker is occupied")
             if self.hold: raise ValueError("Priority reservation is active")
+            cap=self.capacity()
+            if cap["total"]-cap["reserved"]<cap["required"]:raise ValueError("Insufficient free slots")
             sig,meta=identify(self.patch)
             if resume:
                 d=self.current
@@ -123,13 +129,15 @@ class Runner:
         with self.lock:
             d=self.current
             if action=="reserve":
+                (self.work/"reserved").touch()
                 self.hold=True
-                if d:
-                    if self.busy:d["status"]="pausing"
+                if d and self.busy:
+                    d["status"]="pausing"
                     self.event("Ranking team requested the runner. Finish the active trial and yield.")
             elif action=="release":
+                (self.work/"reserved").unlink(missing_ok=True)
                 self.hold=False
-                if d:self.event("Reservation released. Capacity available.")
+                if d and d["status"] in ("paused","pausing"):self.event("Reservation released. Capacity available.")
             elif action=="pause" and self.busy:
                 d["status"]="pausing"; self.event("Pause requested at trial boundary.")
             elif action=="end" and d and d["status"] in ("paused","failed"):
@@ -159,6 +167,9 @@ class Runner:
                     result.update(job,worker_s=time.monotonic()-start,trace=filename)
                     d["rows"].append(result);d["active"]=None
                     d["summary"]=evaluate(d["rows"],d["meta"]["cfg"])
+                    if len(d["rows"])<len(d["plan"]):
+                        d["summary"]["decision"]="Incomplete"
+                        d["summary"]["stops"]=["Waiting for remaining scheduled trials."]
                     self.event("Saved %s · %.2f CPU s / 1k"%(filename,result["cpu_ms"]/max(1,result["success"])))
         except Exception as e:
             with self.lock:

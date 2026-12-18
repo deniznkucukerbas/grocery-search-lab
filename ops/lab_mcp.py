@@ -13,6 +13,11 @@ def get_cluster_capacity()->dict:
     return run("capacity")
 
 @mcp.tool()
+def check_active_work(paths:list[str]|None=None)->dict:
+    """Check intended repository paths or actual local changes against open changes."""
+    return run("check",paths=paths)
+
+@mcp.tool()
 def inspect_proposal()->dict:
     """Read the search launch change on release/142."""
     return run("proposal")

@@ -13,6 +13,10 @@ def api(path="/api/state",**body):
 
 def run(action,**args):
     if action=="proposal":return api("/api/proposal")
+    if action=="check":return api("/api/action",action=action,paths=args.get("paths"))
+    if action in ("clear-team","restore-team"):
+        api("/api/action",action=action)
+        return run("check")
     state=api() if action in ("status","capacity","report") else api("/api/action",action=action,**args)
     if action=="capacity":return state["capacity"]
     d=state["run"]
@@ -21,8 +25,9 @@ def run(action,**args):
         {**{k:d[k] for k in ("id","status","active","summary")},"completed":len(d["rows"]),"total":len(d["plan"]),"recent":d["events"][-4:]})
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("action",choices="proposal status capacity report start pause resume end reserve release".split())
+    p.add_argument("action",choices="proposal check status capacity report start pause resume end reserve release clear-team restore-team".split())
     p.add_argument("--n",type=int,default=150);p.add_argument("--reps",type=int,default=1)
     p.add_argument("--stress",action="store_true");p.add_argument("--focus")
+    p.add_argument("--path",dest="paths",action="append")
     try:print(json.dumps(run(**vars(p.parse_args())),indent=2))
     except (OSError,ValueError) as e:sys.exit(str(e))

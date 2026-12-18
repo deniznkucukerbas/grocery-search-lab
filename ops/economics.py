@@ -27,10 +27,10 @@ def evaluate(rows, cfg):
             cpu = median([per_thousand(r) for r in reps])
             hosts = required_hosts(cpu, point["rps"], cfg)
             details[k] = dict(cpu=cpu, p99=max(r["p99_ms"] for r in reps),
-                hosts=hosts, n=len(reps), cost=hosts*cfg["usd_per_instance_hour"]*point["hours"]*cfg["days"])
+                hosts=hosts, n=len(reps), cost=round(hosts*cfg["usd_per_instance_hour"]*point["hours"]*cfg["days"],2))
         volume = sum(v["rps"]*v["hours"]*3600*cfg["days"] for v in cfg["profiles"].values())
         complete = all(not pt["hours"] or k in details for k,pt in cfg["profiles"].items())
-        spend = sum(p["cost"] for p in details.values()) if complete else None
+        spend = round(sum(p["cost"] for p in details.values()),2) if complete else None
         successful=sum(r["success"] for r in group)
         total=sum(r["requests"] for r in group)
         summary[arm] = dict(details=details, monthly=spend, unit=spend*1e6/volume if complete else None,

@@ -6,6 +6,9 @@ from urllib.parse import urlsplit, unquote
 from urllib.request import urlopen
 from runner import ROOT, Runner, build, identify
 
+from economics import evaluate
+from activity import assess, checkout, proposal_diff
+
 def serve():
     ap=argparse.ArgumentParser()
     ap.add_argument("--port",type=int,default=8765)
@@ -15,6 +18,9 @@ def serve():
     args=ap.parse_args()
     os.environ.setdefault("GOMAXPROCS","4")
     queue=Runner(args.work,args.patch)
+    activity_file=queue.work/"team-157-finished"
+    def activity(paths=None):
+        return checkout(not activity_file.exists()) if paths is None else assess(paths,not activity_file.exists())
     address="127.0.0.1"
     base=f"http://{address}:{args.port}"
     class Handler(BaseHTTPRequestHandler):
@@ -42,10 +48,18 @@ def serve():
                 n=int(self.headers.get("Content-Length",0))
                 if n<1 or n>8192:raise ValueError("Invalid payload length")
                 p=json.loads(self.rfile.read(n)); a=p["action"]
-                if a in ("start","resume"):
-                    queue.start(n=int(p.get("n",150)),reps=int(p.get("reps",1)),stress=bool(p.get("stress")),resume=a=="resume",focus=p.get("focus"))
+                if a=="check":return self.send(activity(p.get("paths") or None))
+                if a=="clear-team":activity_file.touch()
+                elif a=="restore-team":activity_file.unlink(missing_ok=True)
+                elif a in ("start","resume"):
+                    if not queue.patch and activity()["overlap"]:
+                        raise ValueError("Overlapping edits. Check active work before scheduling.")
+                    with queue.lock:
+                        if a=="resume" and p.get("expected") and (queue.current or {}).get("id")!=p["expected"]:
+                            raise ValueError("Checkpoint changed. Check run ID.")
+                        queue.start(n=int(p.get("n",150)),reps=int(p.get("reps",1)),stress=bool(p.get("stress")),resume=a=="resume",focus=p.get("focus"))
                 else:queue.action(a)
-                self.send(queue.state())
+                self.send({**queue.state(),"activity":activity([])})
             except Exception as err:self.send(dict(error=str(err)),status=409)
         def asset(self,root,path):
             root=root.resolve()
@@ -57,20 +71,22 @@ def serve():
             parts=urlsplit(self.path)
             path=unquote(parts.path)
             try:
-                if path=="/api/state":return self.send(queue.state())
-                if path=="/api/health":return self.send(dict(ok=True))
+                if path=="/api/state":return self.send({**queue.state(),"activity":activity([])})
+                if path=="/api/health":return self.send(dict(ok=True,app="search-lab",engine=queue.engine))
                 if path=="/api/search":
                     with urlopen(go_url+"/search?"+parts.query,timeout=10) as r:return self.send(r.read())
                 if path.startswith("/api/runs/"):
                     parts=path.split("/")
                     key=parts[3];d=queue.get(key)
                     if len(parts)==4:return self.send(d)
+                    if len(parts)==5 and parts[4]=="playback" and d["status"]=="complete":
+                        return self.send([evaluate(d["rows"][:n],d["meta"]["cfg"]) for n in range(len(d["rows"])+1)])
                     if len(parts)==5 and any(v["trace"]==parts[4] for v in d["rows"]):
                         return self.asset(queue.work/key,parts[4])
                     return self.send_error(404)
                 if path=="/api/proposal":
                     return self.send(dict(title="Expand grocery recall",number=142,owner="Grocery relevance",
-                        diff=subprocess.check_output(["git","diff","lab-base","release/142","--","grocery"],cwd=ROOT).decode()))
+                        diff=proposal_diff()))
                 if path=="/shop":
                     self.send_response(302);self.send_header("Location","/shop/");self.end_headers();return
                 if path.startswith("/shop/"):return self.asset(ROOT/"grocery/web",path[6:])
