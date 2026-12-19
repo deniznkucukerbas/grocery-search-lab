@@ -11,6 +11,8 @@ import (
 	"unicode"
 
 	"github.com/blevesearch/bleve/v2"
+	"github.com/blevesearch/bleve/v2/document"
+	"github.com/blevesearch/bleve/v2/search/highlight"
 	"github.com/blevesearch/bleve/v2/search/query"
 )
 
@@ -54,6 +56,8 @@ type offer struct {
 type catalog struct {
 	idx      bleve.Index
 	products []Product
+	offers   []offer
+	displays []*document.Document
 	titles   []string
 	keywords []string
 	count    int
@@ -80,6 +84,7 @@ func buildCatalog(seed []byte, count int) (*catalog, error) {
 	for _, p := range c.products {
 		c.titles = append(c.titles, normalize(p.Name))
 		c.keywords = append(c.keywords, normalize(p.Name+" "+p.Brand+" "+p.Category))
+		c.displays = append(c.displays, document.NewDocument("").AddField(document.NewTextField("display", nil, []byte(p.Name))))
 	}
 	m := bleve.NewIndexMapping()
 	m.DefaultMapping = bleve.NewDocumentStaticMapping()
@@ -97,6 +102,7 @@ func buildCatalog(seed []byte, count int) (*catalog, error) {
 		return nil, err
 	}
 	c.idx = idx
+	c.offers = make([]offer, 0, count)
 	batch := idx.NewBatch()
 	oatRank := 0
 	for rank := 0; rank < count; rank++ {
@@ -113,12 +119,14 @@ func buildCatalog(seed []byte, count int) (*catalog, error) {
 		if available {
 			onHand += 1 + rank%12
 		}
-		payload, err := json.Marshal(offer{
+		record := offer{
 			Item:     Item{Product: c.products[sku], ID: id, Store: stores[store%len(stores)]},
 			Location: fmt.Sprintf("store-%04d", store),
 			Delivery: stock{OnHand: onHand, Reserved: reserved, AcceptingOrders: true},
 			Pickup:   stock{OnHand: rank % 15, Reserved: rank % 3, AcceptingOrders: store%7 != 0},
-		})
+		}
+		c.offers = append(c.offers, record)
+		payload, err := json.Marshal(record)
 		if err != nil {
 			idx.Close()
 			return nil, err
@@ -179,7 +187,7 @@ type response struct {
 	Depth     int     `json:"depth"`
 }
 
-func (c *catalog) retrieve(ctx context.Context, q string, depth int) (response, error) {
+func (c *catalog) retrievalRequest(q string, depth int) *bleve.SearchRequest {
 	look := c.autocomplete(q)
 	if q != "" {
 		withHighlights := bleve.NewBooleanQuery()
@@ -192,31 +200,33 @@ func (c *catalog) retrieve(ctx context.Context, q string, depth int) (response, 
 		look = withHighlights
 	}
 	req := bleve.NewSearchRequestOptions(look, depth, 0, false)
-	if q != "" {
-		req.Highlight = bleve.NewHighlight()
-		req.Highlight.AddField("display")
-	}
 	req.SortBy([]string{"_id"})
 	req.Score = "none"
-	req.Fields = []string{"offer"}
+	return req
+}
+
+func (c *catalog) retrieve(ctx context.Context, q string, depth int) (response, error) {
+	req := c.retrievalRequest(q, depth)
+	req.IncludeLocations = q != ""
 	hits, err := c.idx.SearchInContext(ctx, req)
 	if err != nil {
 		return response{}, err
 	}
+	var highlighter highlight.Highlighter
+	if req.IncludeLocations {
+		highlighter, err = bleve.Config.Cache.HighlighterNamed(bleve.Config.DefaultHighlighter)
+		if err != nil {
+			return response{}, err
+		}
+	}
 	out := response{Depth: depth, Items: make([]Item, 0, 12)}
 	seen := map[string]bool{}
 	for _, h := range hits.Hits {
-		raw, ok := h.Fields["offer"].(string)
-		if !ok {
+		rank, err := strconv.Atoi(h.ID)
+		if err != nil || rank < 0 || rank >= len(c.offers) || c.offers[rank].ID != h.ID {
 			return response{}, fmt.Errorf("missing offer %s", h.ID)
 		}
-		var record offer
-		if err := json.Unmarshal([]byte(raw), &record); err != nil {
-			return response{}, err
-		}
-		if fragments := h.Fragments["display"]; len(fragments) > 0 {
-			record.Highlight = fragments[0]
-		}
+		record := &c.offers[rank]
 		key := record.Name + "\x00" + record.Brand
 		if !record.Delivery.eligible() || seen[key] {
 			continue
@@ -224,7 +234,14 @@ func (c *catalog) retrieve(ctx context.Context, q string, depth int) (response, 
 		seen[key] = true
 		out.Total++
 		if len(out.Items) < 12 {
-			out.Items = append(out.Items, record.Item)
+			item := record.Item
+			if highlighter != nil {
+				display := c.displays[rank%len(c.products)]
+				if fragments := highlighter.BestFragmentsInField(h, display, "display", 1); len(fragments) > 0 {
+					item.Highlight = fragments[0]
+				}
+			}
+			out.Items = append(out.Items, item)
 		}
 	}
 	return out, nil
